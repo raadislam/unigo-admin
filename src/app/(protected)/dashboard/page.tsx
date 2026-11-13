@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/admin-api";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpenCheck, CircleAlert, FileClock, Globe2, Plus, ShieldCheck } from "lucide-react";
 import { StatCard } from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
+import { adminFetch } from "@/lib/admin-api";
 
 export default function DashboardPage() {
   const [records, setRecords] = useState<VisaRequirement[]>([]);
@@ -15,8 +17,8 @@ export default function DashboardPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch("/api/admin/visa-requirements?per_page=5").then(r => r.json()),
-      fetch("/api/admin/visa-requirements/countries").then(r => r.json()),
+      adminFetch("/visa-requirements?per_page=5").then(r => r.json()),
+      adminFetch("/visa-requirements/countries").then(r => r.json()),
     ]).then(([requirements, countries]) => {
       if (!active) return;
       setRecords(requirements.data?.data ?? []);
