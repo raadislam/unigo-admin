@@ -7,7 +7,6 @@ import { ArrowRight, ArrowUpRight, BookOpenCheck, CircleAlert, FileClock, Globe2
 import { StatCard } from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
-import { adminFetch } from "@/lib/admin-api";
 
 export default function DashboardPage() {
   const [records, setRecords] = useState<VisaRequirement[]>([]);
