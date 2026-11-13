@@ -39,15 +39,28 @@ jobs:
       - name: Build static export
         run: npm run build
 
-      - name: Configure SSH
+      - name: Configure SSH with pinned host-key verification
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\\n' "$VPS_SSH_KEY" > ~/.ssh/unigo_admin_deploy
           chmod 600 ~/.ssh/unigo_admin_deploy
-          printf '%s\\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/pinned_known_hosts
+          chmod 600 ~/.ssh/pinned_known_hosts
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" 2>/dev/null > ~/.ssh/scanned_known_hosts
+          test -s ~/.ssh/scanned_known_hosts
+          ssh-keygen -lf ~/.ssh/pinned_known_hosts > ~/.ssh/pinned_fingerprints
+          ssh-keygen -lf ~/.ssh/scanned_known_hosts > ~/.ssh/scanned_fingerprints
+          if ! awk '{print $2}' ~/.ssh/pinned_fingerprints | grep -Fxf <(awk '{print $2}' ~/.ssh/scanned_fingerprints) >/dev/null; then
+            echo "The current VPS host key does not match the configured VPS_KNOWN_HOSTS pin. Deployment is blocked; verify the VPS fingerprint out of band before updating the GitHub secret."
+            exit 1
+          fi
+          awk 'NR == FNR { pinned[$2 " " $3] = 1; next } (($2 " " $3) in pinned) { print }' ~/.ssh/pinned_known_hosts ~/.ssh/scanned_known_hosts > ~/.ssh/known_hosts
+          test -s ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: Verify deployment target
