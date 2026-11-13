@@ -8,25 +8,43 @@ import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
 export default function VisaRequirementDetailPage() {
-  const [recordId] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") || "" : "");
+  const [recordId, setRecordId] = useState("");
   const [record, setRecord] = useState<VisaRequirement | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState("");
   const [verification, setVerification] = useState("verified");
 
-  const load = useCallback(async () => {
-    const response = await adminFetch(`/visa-requirements/${recordId}`);
+  const load = useCallback(async (id: string) => {
+    if (!id) throw new Error("Requirement ID is missing from the page URL.");
+    const response = await adminFetch(`/visa-requirements/${id}`);
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || "Unable to load requirement");
     setRecord(payload.data);
-  }, [recordId]);
+  }, []);
 
   useEffect(() => {
+    let active = true;
     const timer = window.setTimeout(() => {
-      load().catch(e => toast.error(e instanceof Error ? e.message : "Unable to load requirement")).finally(() => setLoading(false));
+      const id = new URLSearchParams(window.location.search).get("id") || "";
+      setRecordId(id);
+      if (!id) {
+        toast.error("Requirement ID is missing from the page URL.");
+        setLoading(false);
+        return;
+      }
+      load(id)
+        .catch(error => {
+          if (active) toast.error(error instanceof Error ? error.message : "Unable to load requirement");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [load]);
 
   const action = async (path: string, body?: object) => {
@@ -36,7 +54,7 @@ export default function VisaRequirementDetailPage() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Action failed");
       toast.success("Requirement updated");
-      await load();
+      await load(recordId);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Action failed");
     } finally {
