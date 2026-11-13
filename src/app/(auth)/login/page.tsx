@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Globe2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { adminLogin } from "@/lib/admin-api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,11 +17,8 @@ export default function LoginPage() {
     event.preventDefault();
     setLoading(true);
     try {
-      const response = await fetch("/api/admin/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Unable to sign in");
-      sessionStorage.setItem("unigo_admin_session", payload.token);
-      router.replace("/dashboard");
+      await adminLogin(email, password);
+      router.replace("/dashboard/");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to sign in");
     } finally {

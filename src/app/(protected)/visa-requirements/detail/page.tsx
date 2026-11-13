@@ -1,35 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { adminFetch } from "@/lib/admin-api";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, FileClock, Globe2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
-
 export default function VisaRequirementDetailPage() {
-  const params = useParams<{ id: string }>();
-  const router = useRouter();
+  const [recordId] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") || "" : "");
   const [record, setRecord] = useState<VisaRequirement | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState("");
   const [verification, setVerification] = useState("verified");
 
-  const load = async () => {
-    const response = await fetch(`/api/admin/visa-requirements/${params.id}`);
+  const load = useCallback(async () => {
+    const response = await adminFetch(`/visa-requirements/${recordId}`);
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || "Unable to load requirement");
     setRecord(payload.data);
-  };
+  }, [recordId]);
 
-  useEffect(() => { load().catch(e=>toast.error(e instanceof Error?e.message:"Unable to load requirement")).finally(()=>setLoading(false)); }, [params.id]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      load().catch(e => toast.error(e instanceof Error ? e.message : "Unable to load requirement")).finally(() => setLoading(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   const action = async (path: string, body?: object) => {
     setBusy(true);
     try {
-      const response = await fetch(`/api/admin/visa-requirements/${params.id}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const response = await adminFetch(`/visa-requirements/${recordId}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Action failed");
       toast.success("Requirement updated");
