@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Bell, ChevronDown, LogOut, Menu, Search, UserCircle2 } from "lucide-react";
+import { adminLogout } from "@/lib/admin-api";
 
 const titles: Record<string,string> = { "/dashboard":"Overview", "/countries":"Country directory", "/visa-requirements":"Visa requirements" };
 
@@ -11,7 +12,7 @@ export function Topbar() {
   const router = useRouter();
   const [open,setOpen]=useState(false);
   const title = titles[pathname] || (pathname.startsWith("/visa-requirements/") ? "Requirement details" : "UniGo Admin");
-  const logout = () => { sessionStorage.removeItem("unigo_admin_session"); router.replace("/login"); };
+  const logout = async () => { try { await adminLogout(); } finally { router.replace("/login/"); } };
 
   return (
     <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#e6ebf1] bg-white/95 px-5 backdrop-blur sm:px-8">
