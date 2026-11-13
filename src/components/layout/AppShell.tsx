@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
@@ -13,28 +13,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
 
-  const checkSession = useCallback(async () => {
-    setChecking(true);
-    setError("");
-
-    try {
-      await adminSession();
-      setReady(true);
-    } catch (reason) {
-      if (reason instanceof Error && reason.message === "Unauthenticated") {
-        router.replace("/login/");
-        return;
-      }
-
-      setError(reason instanceof Error ? reason.message : "Unable to verify your secure session.");
-    } finally {
-      setChecking(false);
-    }
-  }, [router]);
-
   useEffect(() => {
-    checkSession();
-  }, [checkSession, attempt]);
+    let active = true;
+
+    adminSession()
+      .then(() => {
+        if (active) {
+          setReady(true);
+          setError("");
+        }
+      })
+      .catch(reason => {
+        if (!active) return;
+
+        if (reason instanceof Error && reason.message === "Unauthenticated") {
+          router.replace("/login/");
+          return;
+        }
+
+        setError(reason instanceof Error ? reason.message : "Unable to verify your secure session.");
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [attempt, router]);
 
   if (!ready) {
     return (
@@ -43,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="text-sm font-semibold text-[#10243a]">{error ? "Unable to connect securely" : "Checking secure session..."}</p>
           {error && <p className="mt-2 text-sm leading-6 text-[#718096]">{error}</p>}
           {checking && <div className="mx-auto mt-5 h-1.5 w-32 overflow-hidden rounded-full bg-[#e8edf3]"><div className="h-full w-1/2 animate-pulse rounded-full bg-[#1d5c8d]" /></div>}
-          {!checking && error && <button type="button" onClick={() => setAttempt(value => value + 1)} className="mt-5 h-10 rounded-xl bg-[#082b4c] px-5 text-sm font-semibold text-white">Try again</button>}
+          {!checking && error && <button type="button" onClick={() => { setError(""); setChecking(true); setAttempt(value => value + 1); }} className="mt-5 h-10 rounded-xl bg-[#082b4c] px-5 text-sm font-semibold text-white">Try again</button>}
         </div>
       </div>
     );
