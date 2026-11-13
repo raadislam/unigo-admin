@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { adminFetch } from "@/lib/admin-api";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Save } from "lucide-react";
@@ -15,14 +16,14 @@ export default function NewVisaRequirementPage() {
   const [form, setForm] = useState({ country_id: "", passport_nationality_iso3: "BGD", passport_nationality_name: "Bangladesh", travel_purpose: "tourism" });
 
   useEffect(() => {
-    fetch("/api/admin/visa-requirements/countries").then(r=>r.json()).then(payload=>setCountries(payload.data ?? [])).catch(()=>toast.error("Unable to load country directory"));
+    adminFetch("/visa-requirements/countries").then(r=>r.json()).then(payload=>setCountries(payload.data ?? [])).catch(()=>toast.error("Unable to load country directory"));
   }, []);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
     try {
-      const response = await fetch("/api/admin/visa-requirements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, country_id: Number(form.country_id) }) });
+      const response = await adminFetch("/visa-requirements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, country_id: Number(form.country_id) }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not create requirement");
       toast.success("Draft requirement created");
