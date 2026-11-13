@@ -27,7 +27,7 @@ export default function NewVisaRequirementPage() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Could not create requirement");
       toast.success("Draft requirement created");
-      router.push(`/visa-requirements/${payload.data.id}`);
+      router.push(`/visa-requirements/detail/?id=${payload.data.id}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not create requirement");
     } finally {
