@@ -27,7 +27,10 @@ export default function CountriesPage() {
     }
   };
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const filtered = useMemo(() => countries.filter(country => [country.name, country.iso2, country.iso3 ?? ""].join(" ").toLowerCase().includes(search.toLowerCase())), [countries, search]);
 
   return (
