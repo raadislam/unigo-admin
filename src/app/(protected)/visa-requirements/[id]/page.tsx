@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/admin-api";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, FileClock, Globe2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
+import { adminFetch } from "@/lib/admin-api";
 
 export default function VisaRequirementDetailPage() {
   const params = useParams<{ id: string }>();
@@ -18,7 +20,7 @@ export default function VisaRequirementDetailPage() {
   const [verification, setVerification] = useState("verified");
 
   const load = async () => {
-    const response = await fetch(`/api/admin/visa-requirements/${params.id}`);
+    const response = await adminFetch(`/visa-requirements/${params.id}`);
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || "Unable to load requirement");
     setRecord(payload.data);
@@ -29,7 +31,7 @@ export default function VisaRequirementDetailPage() {
   const action = async (path: string, body?: object) => {
     setBusy(true);
     try {
-      const response = await fetch(`/api/admin/visa-requirements/${params.id}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const response = await adminFetch(`/visa-requirements/${params.id}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Action failed");
       toast.success("Requirement updated");
