@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { adminFetch } from "@/lib/admin-api";
 import { Globe2, RefreshCw, Search } from "lucide-react";
 
 type Country = { id: number; name: string; iso2: string; iso3: string | null; flag_emoji: string | null };
@@ -15,7 +16,7 @@ export default function CountriesPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/visa-requirements/countries");
+      const response = await adminFetch("/visa-requirements/countries");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Unable to load countries");
       setCountries(payload.data ?? []);
