@@ -1,6 +1,9 @@
 name: UniGo Admin Production Deploy
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -42,9 +45,9 @@ jobs:
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/unigo_admin_deploy
+          printf '%s\\n' "$VPS_SSH_KEY" > ~/.ssh/unigo_admin_deploy
           chmod 600 ~/.ssh/unigo_admin_deploy
-          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: Verify deployment target
@@ -70,3 +73,26 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
         run: |
           ssh -i ~/.ssh/unigo_admin_deploy -p "$VPS_PORT" -o IdentitiesOnly=yes "$VPS_USER@$VPS_HOST" "test -s /var/www/unigo/admin/current/index.html"
+
+      - name: Verify public admin HTTP pages
+        run: |
+          python3 - <<'PY'
+          from urllib.request import Request, urlopen
+
+          base = "https://admin.unigo-bd.com"
+          checks = [
+              ("/", b"UniGo Admin"),
+              ("/login/", b"Sign in to UniGo"),
+          ]
+
+          for path, marker in checks:
+              url = base + path
+              request = Request(url, headers={"User-Agent": "UniGo-Admin-Deployment-Check/1.0", "Accept": "text/html"})
+              with urlopen(request, timeout=45) as response:
+                  body = response.read()
+                  if response.status != 200 or not body:
+                      raise SystemExit(f"Admin HTTP check failed: {url} returned {response.status} or an empty body.")
+              if marker not in body:
+                  raise SystemExit(f"Admin HTTP check failed: expected page marker was missing from {url}.")
+              print(f"HTTP 200 verified: {url} ({len(body)} bytes)")
+          PY
