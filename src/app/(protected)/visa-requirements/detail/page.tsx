@@ -15,37 +15,37 @@ export default function VisaRequirementDetailPage() {
   const [summary, setSummary] = useState("");
   const [verification, setVerification] = useState("verified");
 
-  const load = useCallback(async () => {
-    if (!recordId) throw new Error("Requirement ID is missing from the page URL.");
-    const response = await adminFetch(`/visa-requirements/${recordId}`);
+  const load = useCallback(async (id: string) => {
+    if (!id) throw new Error("Requirement ID is missing from the page URL.");
+    const response = await adminFetch(`/visa-requirements/${id}`);
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || "Unable to load requirement");
     setRecord(payload.data);
-  }, [recordId]);
-
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("id") || "";
-    setRecordId(id);
-    if (!id) {
-      toast.error("Requirement ID is missing from the page URL.");
-      setLoading(false);
-    }
   }, []);
 
   useEffect(() => {
-    if (!recordId) return;
     let active = true;
-    load()
-      .catch(error => {
-        if (active) toast.error(error instanceof Error ? error.message : "Unable to load requirement");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const timer = window.setTimeout(() => {
+      const id = new URLSearchParams(window.location.search).get("id") || "";
+      setRecordId(id);
+      if (!id) {
+        toast.error("Requirement ID is missing from the page URL.");
+        setLoading(false);
+        return;
+      }
+      load(id)
+        .catch(error => {
+          if (active) toast.error(error instanceof Error ? error.message : "Unable to load requirement");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, [load, recordId]);
+  }, [load]);
 
   const action = async (path: string, body?: object) => {
     setBusy(true);
@@ -54,7 +54,7 @@ export default function VisaRequirementDetailPage() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Action failed");
       toast.success("Requirement updated");
-      await load();
+      await load(recordId);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Action failed");
     } finally {
