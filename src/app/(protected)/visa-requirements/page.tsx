@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/admin-api";
 import Link from "next/link";
 import { ArrowUpRight, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
+import { adminFetch } from "@/lib/admin-api";
 
 export default function VisaRequirementsPage() {
   const [records, setRecords] = useState<VisaRequirement[]>([]);
@@ -23,7 +25,7 @@ export default function VisaRequirementsPage() {
     if (status) params.set("status", status);
     if (published) params.set("published", published);
     setLoading(true);
-    fetch(`/api/admin/visa-requirements?${params}`).then(async response => {
+    adminFetch(`/visa-requirements?${params}`).then(async response => {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Unable to load visa requirements");
       return payload;
