@@ -2,17 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-api";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, FileClock, Globe2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
-import { adminFetch } from "@/lib/admin-api";
-
 export default function VisaRequirementDetailPage() {
   const [recordId] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") || "" : "");
-  const router = useRouter();
   const [record, setRecord] = useState<VisaRequirement | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
