@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-api";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, FileClock, Globe2, ShieldCheck } from "lucide-react";
@@ -15,14 +15,19 @@ export default function VisaRequirementDetailPage() {
   const [summary, setSummary] = useState("");
   const [verification, setVerification] = useState("verified");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const response = await adminFetch(`/visa-requirements/${recordId}`);
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || "Unable to load requirement");
     setRecord(payload.data);
-  };
+  }, [recordId]);
 
-  useEffect(() => { load().catch(e=>toast.error(e instanceof Error?e.message:"Unable to load requirement")).finally(()=>setLoading(false)); }, [recordId]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      load().catch(e => toast.error(e instanceof Error ? e.message : "Unable to load requirement")).finally(() => setLoading(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   const action = async (path: string, body?: object) => {
     setBusy(true);
