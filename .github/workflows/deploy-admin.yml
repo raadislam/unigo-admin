@@ -87,7 +87,14 @@ jobs:
         run: |
           ssh -i ~/.ssh/unigo_admin_deploy -p "$VPS_PORT" -o IdentitiesOnly=yes "$VPS_USER@$VPS_HOST" "test -s /var/www/unigo/admin/current/index.html"
 
-      - name: Verify public admin HTTP pages
+
+  verify-public-admin:
+    name: Verify public admin HTTP pages
+    needs: build-and-deploy
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check current public admin pages
         run: |
           python3 - <<'PY'
           from urllib.request import Request, urlopen
