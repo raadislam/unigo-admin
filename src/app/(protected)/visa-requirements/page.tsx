@@ -6,7 +6,6 @@ import Link from "next/link";
 import { ArrowUpRight, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
-import { adminFetch } from "@/lib/admin-api";
 
 export default function VisaRequirementsPage() {
   const [records, setRecords] = useState<VisaRequirement[]>([]);
