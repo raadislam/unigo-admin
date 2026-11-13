@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { VisaRequirement } from "@/types/visa";
 export default function VisaRequirementDetailPage() {
-  const [recordId] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("id") || "" : "");
+  const [recordId, setRecordId] = useState("");
   const [record, setRecord] = useState<VisaRequirement | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -16,6 +16,7 @@ export default function VisaRequirementDetailPage() {
   const [verification, setVerification] = useState("verified");
 
   const load = useCallback(async () => {
+    if (!recordId) throw new Error("Requirement ID is missing from the page URL.");
     const response = await adminFetch(`/visa-requirements/${recordId}`);
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || "Unable to load requirement");
@@ -23,11 +24,28 @@ export default function VisaRequirementDetailPage() {
   }, [recordId]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      load().catch(e => toast.error(e instanceof Error ? e.message : "Unable to load requirement")).finally(() => setLoading(false));
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+    const id = new URLSearchParams(window.location.search).get("id") || "";
+    setRecordId(id);
+    if (!id) {
+      toast.error("Requirement ID is missing from the page URL.");
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!recordId) return;
+    let active = true;
+    load()
+      .catch(error => {
+        if (active) toast.error(error instanceof Error ? error.message : "Unable to load requirement");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [load, recordId]);
 
   const action = async (path: string, body?: object) => {
     setBusy(true);
