@@ -47,9 +47,6 @@ export default function VisaRequirementsPage() {
     if (status) params.set("status", status);
     if (published) params.set("published", published);
 
-    setLoading(true);
-    setError("");
-
     adminFetch(`/visa-requirements?${params.toString()}`)
       .then(async response => {
         const payload = await response.json();
@@ -86,6 +83,8 @@ export default function VisaRequirementsPage() {
   }, [search, passport, purpose, status, published, perPage, page]);
 
   const resetFilters = () => {
+    setLoading(true);
+    setError("");
     setSearchInput("");
     setSearch("");
     setPassport("");
@@ -97,6 +96,8 @@ export default function VisaRequirementsPage() {
   };
 
   const updateFilter = (setter: (value: string) => void) => (value: string) => {
+    setLoading(true);
+    setError("");
     setter(value);
     setPage(1);
   };
@@ -118,7 +119,7 @@ export default function VisaRequirementsPage() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.4fr)_130px_150px_160px_160px]">
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#91a0ae]" />
-            <input value={searchInput} onChange={event => { setSearchInput(event.target.value); setPage(1); }} placeholder="Search destination or ISO code" className="h-10 w-full rounded-xl border border-[#e1e7ee] pl-9 pr-3 text-sm outline-none focus:border-[#8ca8c1]" />
+            <input value={searchInput} onChange={event => { setLoading(true); setError(""); setSearchInput(event.target.value); setPage(1); }} placeholder="Search destination or ISO code" className="h-10 w-full rounded-xl border border-[#e1e7ee] pl-9 pr-3 text-sm outline-none focus:border-[#8ca8c1]" />
           </div>
           <input value={passport} onChange={event => updateFilter(setPassport)(event.target.value.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase())} placeholder="Passport ISO3" maxLength={3} aria-label="Passport nationality ISO3" className="h-10 rounded-xl border border-[#e1e7ee] px-3 text-sm uppercase outline-none focus:border-[#8ca8c1]" />
           <select value={purpose} onChange={event => updateFilter(setPurpose)(event.target.value)} aria-label="Travel purpose" className="h-10 rounded-xl border border-[#e1e7ee] bg-white px-3 text-sm text-[#526477] outline-none">
