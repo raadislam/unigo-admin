@@ -93,7 +93,6 @@ jobs:
   verify-public-admin:
     name: Verify public admin HTTP pages
     needs: build-and-deploy
-    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Check current public admin pages
@@ -105,6 +104,11 @@ jobs:
           checks = [
               ("/", b"UniGo Admin"),
               ("/login/", b"Sign in to UniGo"),
+              ("/dashboard/", None),
+              ("/countries/", None),
+              ("/visa-requirements/", None),
+              ("/visa-requirements/new/", None),
+              ("/visa-requirements/detail/", None),
           ]
 
           for path, marker in checks:
@@ -114,7 +118,7 @@ jobs:
                   body = response.read()
                   if response.status != 200 or not body:
                       raise SystemExit(f"Admin HTTP check failed: {url} returned {response.status} or an empty body.")
-              if marker not in body:
+              if marker is not None and marker not in body:
                   raise SystemExit(f"Admin HTTP check failed: expected page marker was missing from {url}.")
               print(f"HTTP 200 verified: {url} ({len(body)} bytes)")
           PY
