@@ -1,0 +1,69 @@
+name: UniGo Admin Dependency Remediation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/dependency-remediation.trigger'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unigo-admin-dependency-remediation
+  cancel-in-progress: false
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Update Next.js and matching ESLint configuration within the current major
+        run: |
+          npm pkg set dependencies.next=16.4.6
+          npm pkg set devDependencies.eslint-config-next=16.4.6
+          npm install --package-lock-only --ignore-scripts
+      - name: Apply non-breaking security updates
+        run: npm audit fix
+      - name: Reinstall exact updated lockfile
+        run: npm ci
+      - name: Type check
+        run: npm run type-check
+      - name: Lint
+        run: npm run lint
+      - name: Build static export
+        run: npm run build
+      - name: Require no critical or high dependency vulnerabilities
+        run: |
+          npm audit --json > post-audit.json || true
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const audit = JSON.parse(fs.readFileSync("post-audit.json", "utf8"));
+          const counts = audit.metadata?.vulnerabilities || {};
+          console.log("POST_REMEDIATION_VULNERABILITY_COUNTS", JSON.stringify(counts));
+          if ((counts.critical || 0) > 0 || (counts.high || 0) > 0) {
+            process.exit(1);
+          }
+          NODE
+      - name: Commit tested dependency updates
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "No dependency changes were required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "Fix admin dependency security vulnerabilities"
+          git push origin HEAD:main
