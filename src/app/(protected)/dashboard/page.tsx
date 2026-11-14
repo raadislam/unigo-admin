@@ -11,16 +11,30 @@ import type { VisaRequirement } from "@/types/visa";
 export default function DashboardPage() {
   const [records, setRecords] = useState<VisaRequirement[]>([]);
   const [countryCount, setCountryCount] = useState<number | null>(null);
+  const [totalRequirements, setTotalRequirements] = useState<number | null>(null);
+  const [verifiedCount, setVerifiedCount] = useState<number | null>(null);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
+    const read = async (path: string) => {
+      const response = await adminFetch(path);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Admin API request failed");
+      return payload;
+    };
     Promise.all([
-      adminFetch("/visa-requirements?per_page=5").then(r => r.json()),
-      adminFetch("/visa-requirements/countries").then(r => r.json()),
-    ]).then(([requirements, countries]) => {
+      read("/visa-requirements?per_page=5"),
+      read("/visa-requirements?per_page=1&status=verified"),
+      read("/visa-requirements?per_page=1&status=pending_review"),
+      read("/visa-requirements/countries"),
+    ]).then(([requirements, verified, pending, countries]) => {
       if (!active) return;
       setRecords(requirements.data?.data ?? []);
+      setTotalRequirements(Number(requirements.data?.total ?? 0));
+      setVerifiedCount(Number(verified.data?.total ?? 0));
+      setPendingCount(Number(pending.data?.total ?? 0));
       setCountryCount(Array.isArray(countries.data) ? countries.data.length : null);
       setError("");
     }).catch(() => { if (active) setError("The admin API could not be reached. Check server configuration."); });
@@ -33,9 +47,9 @@ export default function DashboardPage() {
       {error && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</div>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Countries" value={countryCount === null ? "—" : countryCount.toLocaleString()} detail="Country directory" icon={Globe2} />
-        <StatCard label="Visa requirements" value={records.length ? records.length.toString() : "—"} detail="Recent records loaded" icon={BookOpenCheck} />
-        <StatCard label="Verified records" value="—" detail="Requires verification" icon={ShieldCheck} />
-        <StatCard label="Needs review" value="—" detail="Pending editorial check" icon={CircleAlert} />
+        <StatCard label="Visa requirements" value={totalRequirements === null ? "—" : totalRequirements.toLocaleString()} detail="Total records" icon={BookOpenCheck} />
+        <StatCard label="Verified records" value={verifiedCount === null ? "—" : verifiedCount.toLocaleString()} detail="Verified status" icon={ShieldCheck} />
+        <StatCard label="Needs review" value={pendingCount === null ? "—" : pendingCount.toLocaleString()} detail="Pending review" icon={CircleAlert} />
       </div>
       <div className="grid gap-5 xl:grid-cols-[1.5fr_0.85fr]">
         <section className="overflow-hidden rounded-2xl border border-[#e5eaf0] bg-white">
