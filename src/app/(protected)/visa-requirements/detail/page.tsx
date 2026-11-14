@@ -167,8 +167,8 @@ export default function VisaRequirementDetailPage() {
     try {
       photoSpecifications = JSON.parse(form.photo_specifications || "{}");
       applicantChecklists = JSON.parse(form.applicant_checklists || "[]");
-      if (!photoSpecifications || typeof photoSpecifications !== "object" || Array.isArray(photoSpecifications)) {
-        throw new Error("Photo specifications must be a JSON object.");
+      if (!photoSpecifications || typeof photoSpecifications !== "object") {
+        throw new Error("Photo specifications must be a JSON object or array.");
       }
       if (!Array.isArray(applicantChecklists)) {
         throw new Error("Applicant checklists must be a JSON array.");
