@@ -5,6 +5,11 @@ on:
     branches: [main]
   push:
     branches: [main, feature/static-admin-session-auth]
+    paths-ignore:
+      - '.github/workflows/deploy-admin.yml'
+      - '.github/workflows/static-build.yml'
+      - '.github/workflows/dependency-audit.yml'
+      - 'docs/dependency-audit.trigger'
   workflow_dispatch:
 
 permissions:
