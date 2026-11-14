@@ -1,5 +1,7 @@
 "use client";
 
+import { CountryFlag } from "@/components/shared/country-flag";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from "lucide-react";
@@ -178,7 +180,7 @@ export default function VisaRequirementsPage() {
               ) : records.map(record => (
                 <tr key={record.id} className="hover:bg-[#fafbfd]">
                   <td className="px-3 py-3">
-                    <span className="mr-2 text-lg">{record.country?.flag_emoji || "🌐"}</span>
+                    <CountryFlag iso2={record.country?.iso2} name={record.country?.name || "Unknown"} className="mr-2 inline-block size-6 align-middle rounded-sm" />
                     <span className="font-medium text-[#263d52]">{record.country?.name || "Unknown"}</span>
                     <span className="ml-2 text-xs text-[#94a3b8]">{record.country?.iso2 || ""}</span>
                   </td>
