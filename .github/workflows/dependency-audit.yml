@@ -1,0 +1,66 @@
+name: UniGo Admin Dependency Security Audit
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/dependency-audit.trigger'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Collect dependency audit and non-breaking remediation plan
+        run: |
+          npm audit --json > npm-audit.json || true
+          npm audit fix --dry-run --json > npm-audit-fix-plan.json || true
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const audit = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+          const plan = JSON.parse(fs.readFileSync("npm-audit-fix-plan.json", "utf8"));
+          const vulnerabilities = audit.vulnerabilities || {};
+          const counts = audit.metadata?.vulnerabilities || {};
+          console.log("CURRENT_VULNERABILITY_COUNTS", JSON.stringify(counts));
+          for (const [name, item] of Object.entries(vulnerabilities)) {
+            console.log("VULNERABILITY", JSON.stringify({
+              name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              advisories: (item.via || []).filter(value => typeof value === "object").map(value => ({
+                title: value.title,
+                url: value.url,
+                range: value.range
+              }))
+            }));
+          }
+          console.log("NON_BREAKING_REMEDIATION_PLAN", JSON.stringify({
+            added: plan.added,
+            removed: plan.removed,
+            changed: plan.changed,
+            audit: plan.audit?.metadata?.vulnerabilities || plan.metadata?.vulnerabilities || null
+          }));
+          NODE
+      - name: Upload full audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: unigo-admin-dependency-audit
+          path: |
+            npm-audit.json
+            npm-audit-fix-plan.json
+          if-no-files-found: error
