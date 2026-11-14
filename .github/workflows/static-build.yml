@@ -9,7 +9,9 @@ on:
       - '.github/workflows/deploy-admin.yml'
       - '.github/workflows/static-build.yml'
       - '.github/workflows/dependency-audit.yml'
+      - '.github/workflows/dependency-remediation.yml'
       - 'docs/dependency-audit.trigger'
+      - 'docs/dependency-remediation.trigger'
   workflow_dispatch:
 
 permissions:
