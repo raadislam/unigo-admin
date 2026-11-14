@@ -8,8 +8,15 @@ on:
       - '.github/workflows/deploy-admin.yml'
       - '.github/workflows/static-build.yml'
       - '.github/workflows/dependency-audit.yml'
+      - '.github/workflows/dependency-remediation.yml'
       - 'docs/dependency-audit.trigger'
+      - 'docs/dependency-remediation.trigger'
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - UniGo Admin Dependency Remediation
+    types:
+      - completed
 
 permissions:
   contents: read
@@ -20,6 +27,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: Build and deploy admin
     runs-on: ubuntu-latest
     steps:
