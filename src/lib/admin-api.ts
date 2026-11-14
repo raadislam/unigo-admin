@@ -1,4 +1,4 @@
-const API_BASE = "https://api.unigo-bd.com/admin-api";
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.unigo-bd.com/admin-api").replace(/\/+$/, "");
 
 function xsrfToken() {
   const item = document.cookie.split("; ").find(value => value.startsWith("XSRF-TOKEN="));
