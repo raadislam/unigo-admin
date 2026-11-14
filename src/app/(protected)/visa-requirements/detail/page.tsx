@@ -1,5 +1,7 @@
 "use client";
 
+import { CountryFlag } from "@/components/shared/country-flag";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, FileClock, Globe2, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
@@ -283,7 +285,7 @@ export default function VisaRequirementDetailPage() {
         <div className="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <p className="text-sm text-[#718096]">Requirement #{record.id}</p>
-            <h1 className="mt-1 text-2xl font-semibold text-[#10243a]">{record.country?.flag_emoji || "🌐"} {record.country?.name || "Destination"}</h1>
+            <h1 className="mt-1 text-2xl font-semibold text-[#10243a]"><CountryFlag iso2={record.country?.iso2} name={record.country?.name || "Destination"} className="mr-2 inline-block size-7 align-middle rounded-sm" /> {record.country?.name || "Destination"}</h1>
             <p className="mt-1 text-sm text-[#718096]">{record.passport_nationality_name} passport · {record.travel_purpose}</p>
           </div>
           <div className="flex items-center gap-2"><StatusBadge status={record.verification_status}/><span className={record.is_published ? "rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700" : "rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600"}>{record.is_published ? "Published" : "Unpublished"}</span></div>
