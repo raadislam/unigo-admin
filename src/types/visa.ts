@@ -1,5 +1,5 @@
 export type VerificationStatus = "not_verified" | "pending_review" | "verified";
-export type CountrySummary = { id: number; name: string; iso2: string; iso3: string | null; flag_emoji: string | null };
+export type CountrySummary = { id: number; name: string; iso2: string; iso3: string | null };
 export type VisaRequirementSource = {
   id: number;
   source_type: "official" | "provider" | "secondary";

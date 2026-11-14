@@ -36,6 +36,8 @@ jobs:
         run: npm run lint
       - name: Build static export
         run: npm run build
+      - name: Verify shared SVG country flag component and representative FlagCDN assets
+        run: python3 scripts/verify-country-flags.py
       - name: Upload static site
         uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,42 @@
+"use client";
+
+import { useState } from "react";
+import { Globe2 } from "lucide-react";
+
+type CountryFlagProps = {
+  iso2?: string | null;
+  name: string;
+  className: string;
+};
+
+export function CountryFlag({ iso2, name, className }: CountryFlagProps) {
+  const code = (iso2 ?? "").trim().toLowerCase();
+  const [failedCode, setFailedCode] = useState<string | null>(null);
+  const valid = /^[a-z]{2}$/.test(code);
+
+  if (!valid || failedCode === code) {
+    return (
+      <span
+        className={className + " inline-flex shrink-0 items-center justify-center overflow-hidden bg-slate-100 text-slate-500"}
+        role="img"
+        aria-label={name + " flag unavailable"}
+      >
+        <Globe2 size={16} aria-hidden="true" />
+      </span>
+    );
+  }
+
+  return (
+    <span className={className + " relative inline-block shrink-0 overflow-hidden"} role="img" aria-label={name + " flag"}>
+      <img
+        src={"https://flagcdn.com/" + code + ".svg"}
+        alt={name + " flag"}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 h-full w-full object-contain"
+        onError={() => setFailedCode(code)}
+      />
+    </span>
+  );
+}
