@@ -34,6 +34,10 @@ jobs:
           npm pkg set dependencies.next=16.4.6
           npm pkg set devDependencies.eslint-config-next=16.4.6
           npm install --package-lock-only --ignore-scripts
+      - name: Apply compatible minimatch security override
+        run: |
+          npm pkg set 'overrides.@typescript-eslint/typescript-estree.minimatch=^11.0.8'
+          npm install --package-lock-only --ignore-scripts
       - name: Apply non-breaking security updates
         run: npm audit fix || true
       - name: Reinstall exact updated lockfile
@@ -44,6 +48,28 @@ jobs:
         run: npm run lint
       - name: Build static export
         run: npm run build
+      - name: Verify patched minimatch and require no critical or high dependency vulnerabilities
+        run: |
+          npm ls minimatch --all
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          const vulnerable = Object.entries(lock.packages || {}).filter(([path, item]) =>
+            path.endsWith("node_modules/minimatch") && /^([7-9]|10)\./.test(item.version)
+          );
+          if (vulnerable.length) {
+            console.error("Vulnerable minimatch versions remain:", vulnerable);
+            process.exit(1);
+          }
+          const scoped = Object.entries(lock.packages || {}).find(([path]) =>
+            path.includes("@typescript-eslint/typescript-estree/node_modules/minimatch")
+          );
+          if (!scoped || !scoped[1].version.startsWith("11.")) {
+            console.error("typescript-estree is not using patched minimatch 11.x");
+            process.exit(1);
+          }
+          console.log("TYPESCRIPT_ESTREE_MINIMATCH_PATCHED", scoped[1].version);
+          NODE
       - name: Require no critical or high dependency vulnerabilities
         run: |
           npm audit --json > post-audit.json || true
