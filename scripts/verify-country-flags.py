@@ -6,8 +6,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 FLAG_FALLBACK_SOURCES = {
-    "ac": "https://upload.wikimedia.org/wikipedia/commons/6/65/Flag_of_Ascension_Island.svg",
-    "ta": "https://upload.wikimedia.org/wikipedia/commons/8/89/Flag_of_Tristan_da_Cunha.svg",
+    "ac": "https://game.lipis.dev/flags/4x3/ac.svg",
+    "ta": "https://game.lipis.dev/flags/4x3/ta.svg",
 }
 
 
@@ -24,8 +24,8 @@ source = component.read_text(encoding="utf-8")
 required = (
     "https://flagcdn.com/",
     "FLAG_FALLBACK_SOURCES",
-    "https://upload.wikimedia.org/wikipedia/commons/6/65/Flag_of_Ascension_Island.svg",
-    "https://upload.wikimedia.org/wikipedia/commons/8/89/Flag_of_Tristan_da_Cunha.svg",
+    "https://game.lipis.dev/flags/4x3/ac.svg",
+    "https://game.lipis.dev/flags/4x3/ta.svg",
     'code + ".svg"',
     'alt={name + " flag"}',
     'loading="lazy"',
