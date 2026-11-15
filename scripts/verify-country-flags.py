@@ -47,9 +47,9 @@ for name in usage_files:
     if 'from "@/components/shared/country-flag"' not in text:
         raise SystemExit("Shared SVG country flag component is not used in " + name)
 
-api_base = os.environ.get("NEXT_PUBLIC_API_BASE_URL", "").strip().rstrip("/")
+api_base = os.environ.get("NEXT_PUBLIC_PUBLIC_API_URL", "https://api.unigo-bd.com/api").strip().rstrip("/")
 if not api_base:
-    raise SystemExit("NEXT_PUBLIC_API_BASE_URL is required to verify every published Bangladesh tourism flag.")
+    raise SystemExit("Public visa API URL is required to verify every published Bangladesh tourism flag.")
 if not api_base.endswith("/api"):
     api_base += "/api"
 endpoint = api_base + "/visa-requirements?" + urlencode({"passport": "BGD", "purpose": "tourism"})
@@ -63,8 +63,8 @@ except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
     raise SystemExit("Unable to retrieve published country codes from the public visa API: " + str(error)) from error
 
 records = payload.get("data")
-if not isinstance(records, list):
-    raise SystemExit("Public visa API response does not contain a country requirement list.")
+if payload.get("success") is not True or not isinstance(records, list):
+    raise SystemExit("Public visa API response does not contain a successful country requirement list.")
 expected_total = (payload.get("meta") or {}).get("total")
 if expected_total != len(records):
     raise SystemExit("Public visa API list is incomplete: meta.total does not match returned records.")
@@ -79,6 +79,9 @@ for record in records:
         raise SystemExit("Public visa API returned an unverified or unpublished country record.")
     if len(code) != 2 or not code.isalpha():
         raise SystemExit("Published country record has a missing or invalid ISO-2 code.")
+    sources = record.get("sources") or []
+    if not any(source.get("source_type") == "official" and source.get("is_primary") is True and str(source.get("source_url") or "").startswith("https://") for source in sources):
+        raise SystemExit("Published country record has no primary official HTTPS source: " + code)
     dynamic_codes.add(code)
 
 codes = sorted(dynamic_codes | {"AU", "AT", "BE", "AX", "MC", "GF", "GP", "MQ", "RE", "PM", "AC", "TA"})
