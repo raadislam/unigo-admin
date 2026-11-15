@@ -93,5 +93,5 @@ jobs:
           git add package.json package-lock.json
           git commit -m "Fix admin dependency security vulnerabilities"
           git fetch origin main
-          git rebase origin/main
+          git -c rebase.autoStash=true rebase origin/main
           git push origin HEAD:main
