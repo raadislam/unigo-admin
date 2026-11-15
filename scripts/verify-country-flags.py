@@ -1,5 +1,8 @@
+import json
+import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 component = Path("src/components/shared/country-flag.tsx")
@@ -44,7 +47,42 @@ for name in usage_files:
     if 'from "@/components/shared/country-flag"' not in text:
         raise SystemExit("Shared SVG country flag component is not used in " + name)
 
-codes = ("AU", "AT", "BE", "AX", "MC", "GF", "GP", "MQ", "RE", "PM")
+api_base = os.environ.get("NEXT_PUBLIC_API_BASE_URL", "").strip().rstrip("/")
+if not api_base:
+    raise SystemExit("NEXT_PUBLIC_API_BASE_URL is required to verify every published Bangladesh tourism flag.")
+if not api_base.endswith("/api"):
+    api_base += "/api"
+endpoint = api_base + "/visa-requirements?" + urlencode({"passport": "BGD", "purpose": "tourism"})
+request = Request(endpoint, headers={"User-Agent": "UniGo-Admin-Published-Flag-Check/1.0", "Accept": "application/json"})
+try:
+    with urlopen(request, timeout=45) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+        if response.status != 200:
+            raise SystemExit("Public visa API returned HTTP " + str(response.status))
+except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
+    raise SystemExit("Unable to retrieve published country codes from the public visa API: " + str(error)) from error
+
+records = payload.get("data")
+if not isinstance(records, list):
+    raise SystemExit("Public visa API response does not contain a country requirement list.")
+expected_total = (payload.get("meta") or {}).get("total")
+if expected_total != len(records):
+    raise SystemExit("Public visa API list is incomplete: meta.total does not match returned records.")
+
+dynamic_codes = set()
+for record in records:
+    country = record.get("country") or {}
+    code = str(country.get("iso2") or "").strip().upper()
+    if record.get("passport_nationality_iso3") != "BGD" or record.get("travel_purpose") != "tourism":
+        raise SystemExit("Public visa API returned a record outside the Bangladesh tourism scope.")
+    if record.get("verification_status") != "verified" or record.get("is_published") is not True:
+        raise SystemExit("Public visa API returned an unverified or unpublished country record.")
+    if len(code) != 2 or not code.isalpha():
+        raise SystemExit("Published country record has a missing or invalid ISO-2 code.")
+    dynamic_codes.add(code)
+
+codes = sorted(dynamic_codes | {"AU", "AT", "BE", "AX", "MC", "GF", "GP", "MQ", "RE", "PM", "AC", "TA"})
+print("PUBLISHED_BGD_TOURISM_COUNTRY_CODES", len(dynamic_codes))
 for code in codes:
     url = "https://flagcdn.com/" + code.lower() + ".svg"
     request = Request(url, headers={"User-Agent": "UniGo-Admin-Flag-Check/1.0", "Accept": "image/svg+xml"})
@@ -59,4 +97,4 @@ for code in codes:
         raise SystemExit("Flag asset failed for " + code + ": HTTP " + str(status) + ", content type " + content_type)
     print("FLAG_ASSET_HTTP_200 " + code + " " + content_type)
 
-print("Admin shared SVG flag component and all ten representative assets verified.")
+print("Admin shared SVG flag component, all published Bangladesh tourism flags and territory smoke assets verified.")
