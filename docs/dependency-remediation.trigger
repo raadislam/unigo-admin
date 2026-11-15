@@ -6,3 +6,5 @@ Minimatch security remediation verification: 2026-11-15
 Retry after synchronising remediation branch with main.
 
 Retry dependency commit with staged commit before rebase.
+
+Retry with automatic rebase stash for build artifacts.
