@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Globe2 } from "lucide-react";
 
 type CountryFlagProps = {
@@ -28,9 +29,12 @@ export function CountryFlag({ iso2, name, className }: CountryFlagProps) {
 
   return (
     <span className={className + " relative inline-block shrink-0 overflow-hidden"} role="img" aria-label={name + " flag"}>
-      <img
+      <Image
         src={"https://flagcdn.com/" + code + ".svg"}
         alt={name + " flag"}
+        width={24}
+        height={16}
+        unoptimized
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
