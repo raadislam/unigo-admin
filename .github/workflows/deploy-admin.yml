@@ -56,7 +56,7 @@ jobs:
 
       - name: Verify shared SVG country flag component and published FlagCDN assets
         env:
-          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
+          NEXT_PUBLIC_PUBLIC_API_URL: https://api.unigo-bd.com/api
         run: python3 scripts/verify-country-flags.py
 
       - name: Configure SSH with pinned host-key verification
