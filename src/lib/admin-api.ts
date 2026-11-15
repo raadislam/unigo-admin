@@ -50,7 +50,7 @@ export async function adminFetch(path: string, init: RequestInit = {}) {
   const response = await request();
 
   if (response.status === 401 && typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-    window.location.assign("/login/");
+    window.location.replace("/login/");
   }
 
   return response;
