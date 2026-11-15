@@ -5,6 +5,17 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+FLAG_FALLBACK_SOURCES = {
+    "ac": "https://upload.wikimedia.org/wikipedia/commons/6/65/Flag_of_Ascension_Island.svg",
+    "ta": "https://upload.wikimedia.org/wikipedia/commons/8/89/Flag_of_Tristan_da_Cunha.svg",
+}
+
+
+def flag_asset_url(code):
+    normalized = str(code or "").strip().lower()
+    return FLAG_FALLBACK_SOURCES.get(normalized, "https://flagcdn.com/" + normalized + ".svg")
+
+
 component = Path("src/components/shared/country-flag.tsx")
 if not component.is_file():
     raise SystemExit("Shared country flag component is missing.")
@@ -12,6 +23,9 @@ if not component.is_file():
 source = component.read_text(encoding="utf-8")
 required = (
     "https://flagcdn.com/",
+    "FLAG_FALLBACK_SOURCES",
+    "https://upload.wikimedia.org/wikipedia/commons/6/65/Flag_of_Ascension_Island.svg",
+    "https://upload.wikimedia.org/wikipedia/commons/8/89/Flag_of_Tristan_da_Cunha.svg",
     'code + ".svg"',
     'alt={name + " flag"}',
     'loading="lazy"',
@@ -87,7 +101,7 @@ for record in records:
 codes = sorted(dynamic_codes | {"AU", "AT", "BE", "AX", "MC", "GF", "GP", "MQ", "RE", "PM", "AC", "TA"})
 print("PUBLISHED_BGD_TOURISM_COUNTRY_CODES", len(dynamic_codes))
 for code in codes:
-    url = "https://flagcdn.com/" + code.lower() + ".svg"
+    url = flag_asset_url(code)
     request = Request(url, headers={"User-Agent": "UniGo-Admin-Flag-Check/1.0", "Accept": "image/svg+xml"})
     try:
         with urlopen(request, timeout=30) as response:
@@ -98,6 +112,6 @@ for code in codes:
         raise SystemExit("Flag asset failed for " + code + ": " + str(error)) from error
     if status != 200 or not body or b"<svg" not in body[:4096] or content_type not in {"image/svg+xml", "application/xml", "text/xml"}:
         raise SystemExit("Flag asset failed for " + code + ": HTTP " + str(status) + ", content type " + content_type)
-    print("FLAG_ASSET_HTTP_200 " + code + " " + content_type)
+    print("FLAG_ASSET_HTTP_200 " + code + " " + url.split("/")[2] + " " + content_type)
 
-print("Admin shared SVG flag component, all published Bangladesh tourism flags and territory smoke assets verified.")
+print("Admin shared SVG flag component, all published Bangladesh tourism flags and exceptional territory fallback assets verified.")
